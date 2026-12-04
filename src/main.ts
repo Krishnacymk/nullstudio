@@ -772,7 +772,8 @@ class CollaborativeCanvasApp {
     overlay.onkeydown = (e) => {
       if (e.key === 'Escape') {
         this.closeTextEditor(app);
-      } else if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) {
+      } else if (e.key === 'Enter' && !e.shiftKey) {
+        e.preventDefault();
         commit();
       }
     };
