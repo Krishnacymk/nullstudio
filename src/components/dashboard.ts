@@ -1,6 +1,11 @@
 import { TEMPLATES_GALLERY } from '../templates/gallery';
 import { getTheme, toggleTheme } from '../utils/theme';
 import { initCardHoverEffects } from '../utils/motion';
+import {
+  TiltedGridCarousel,
+  buildBoardPreviewSvg,
+  type TiltedCarouselItem
+} from './tiltedGridCarousel';
 
 export interface BoardRecord {
   id: string;
@@ -21,16 +26,17 @@ const USER_STORAGE_KEY = 'obsidian-studio-user';
 const WORKSPACES = ['Core Studio', 'Architecture Lab', 'Sprint Planning'];
 
 const DASH_ICONS = {
-  recent: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>',
-  shared: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>',
-  activity: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>',
-  templates: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18"/><path d="M9 21V9"/></svg>',
-  settings: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>',
-  sun: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>',
-  moon: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>',
-  bell: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>',
-  chevronLeft: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>',
-  chevronRight: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>'
+  recent: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>',
+  shared: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>',
+  activity: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>',
+  templates: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18"/><path d="M9 21V9"/></svg>',
+  settings: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>',
+  sun: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>',
+  moon: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>',
+  bell: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>',
+  plus: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>',
+  chevronLeft: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>',
+  chevronRight: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>'
 };
 
 export class DashboardView {
@@ -44,6 +50,9 @@ export class DashboardView {
   private boards: BoardRecord[] = [];
   private isLoading = true;
   private cleanupCardHover: (() => void) | null = null;
+  private carousel: TiltedGridCarousel | null = null;
+  private selectedCarouselItem: TiltedCarouselItem | null = null;
+  private previewCache = new Map<string, string>();
 
   constructor(container: HTMLElement, callbacks: DashboardCallbacks) {
     this.container = container;
@@ -65,7 +74,10 @@ export class DashboardView {
     return [
       { id: 'hackathon', name: 'Architecture Board', workspace: 'Core Studio', updatedAt: 'Just now', shared: true, role: 'editor' },
       { id: 'architecture-sprint', name: 'System Architecture DAG', workspace: 'Architecture Lab', updatedAt: '2h ago', shared: true, role: 'editor' },
-      { id: 'q4-roadmap', name: 'Q4 Product Roadmap', workspace: 'Sprint Planning', updatedAt: 'Yesterday', shared: false, role: 'owner' }
+      { id: 'q4-roadmap', name: 'Q4 Product Roadmap', workspace: 'Sprint Planning', updatedAt: 'Yesterday', shared: false, role: 'owner' },
+      { id: 'crdt-protocol', name: 'Yjs CRDT Sync Spec', workspace: 'Core Studio', updatedAt: '2d ago', shared: true, role: 'editor' },
+      { id: 'brand-system', name: 'NullStudio Design Tokens', workspace: 'Core Studio', updatedAt: '3d ago', shared: true, role: 'editor' },
+      { id: 'workflow-dag', name: 'Payment DAG Pipeline', workspace: 'Architecture Lab', updatedAt: '4d ago', shared: false, role: 'owner' }
     ];
   }
 
@@ -125,21 +137,55 @@ export class DashboardView {
     this.callbacks.onOpenBoard(slug);
   }
 
+  private getBoardPreview(board: BoardRecord, index: number): string {
+    const key = `board:${board.id}:${board.name}`;
+    const cached = this.previewCache.get(key);
+    if (cached) return cached;
+    const src = buildBoardPreviewSvg({
+      title: board.name,
+      subtitle: `room://${board.id} • ${board.updatedAt}`,
+      tag: board.shared ? 'SHARED BOARD' : 'PRIVATE CANVAS',
+      seed: index
+    });
+    this.previewCache.set(key, src);
+    return src;
+  }
+
+  private getTemplatePreview(key: string, index: number): string {
+    const cacheKey = `tpl:${key}`;
+    const cached = this.previewCache.get(cacheKey);
+    if (cached) return cached;
+    const tpl = TEMPLATES_GALLERY[key];
+    const cat = tpl.category || 'Blueprint';
+    const src = buildBoardPreviewSvg({
+      title: tpl.title,
+      subtitle: `${tpl.nodes.length} nodes • ${cat}`,
+      tag: cat.toUpperCase(),
+      seed: index + 2
+    });
+    this.previewCache.set(cacheKey, src);
+    return src;
+  }
+
   public render(): void {
+    this.carousel?.destroy();
+    this.carousel = null;
+    this.selectedCarouselItem = null;
+
     const isDark = getTheme() === 'dark';
     const userName = this.getUserName();
 
     this.container.innerHTML = `
       <div class="dash-root">
-        <!-- Collapsible Sidebar -->
+        <!-- Hero-Matched Collapsible Sidebar -->
         <aside class="dash-sidebar ${this.sidebarCollapsed ? 'collapsed' : ''}" aria-label="Workspace Sidebar">
           <div class="dash-top">
             <div class="dash-brand-row">
               <button id="dashGoLanding" class="dash-brand-btn" title="Back to Landing Page">
-                <img src="/icon.svg" alt="NullStudio" width="24" height="24" />
-                <span class="dash-label">Null<span style="color:var(--accent-primary);">Studio</span></span>
+                <img src="/icon.svg" alt="NullStudio" width="22" height="22" />
+                <span class="dash-label">null<span class="dash-brand-accent">studio</span></span>
               </button>
-              <button id="dashCollapseSidebar" class="dash-collapse-btn" title="Collapse sidebar" aria-label="Collapse sidebar">
+              <button id="dashCollapseSidebar" class="dash-collapse-btn" title="${this.sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}" aria-label="Toggle sidebar">
                 ${this.sidebarCollapsed ? DASH_ICONS.chevronRight : DASH_ICONS.chevronLeft}
               </button>
             </div>
@@ -148,10 +194,12 @@ export class DashboardView {
             <button id="dashWorkspaceSwitcher" class="dash-ws-switcher" title="Switch workspace">
               <div class="dash-ws-avatar">${this.activeWorkspace[0]}</div>
               <div class="dash-ws-meta">
-                <div style="font-size:0.82rem;font-weight:600;">${this.activeWorkspace}</div>
-                <div style="font-size:0.7rem;color:var(--text-muted);">Click to switch</div>
+                <div style="font-size:0.84rem;font-weight:600;line-height:1.2;">${this.activeWorkspace}</div>
+                <div style="font-family:var(--font-mono);font-size:0.68rem;color:var(--dash-text-muted);margin-top:2px;">Switch workspace</div>
               </div>
             </button>
+
+            <div class="dash-sidebar-kicker">Studio</div>
 
             <nav class="dash-nav">
               <button class="dash-nav-item ${this.activeTab === 'recent' ? 'active' : ''}" data-tab="recent">
@@ -172,11 +220,15 @@ export class DashboardView {
             </nav>
           </div>
 
-          <div class="dash-user-card">
-            <div class="dash-ws-avatar">${userName[0]?.toUpperCase() || 'A'}</div>
-            <div class="dash-user-meta">
-              <div style="font-size:0.8125rem;font-weight:500;">${userName}</div>
-              <div style="font-size:0.75rem;color:var(--accent-success);display:flex;align-items:center;gap:6px;"><span style="width:6px;height:6px;border-radius:50%;background:var(--accent-success);"></span>CRDT ready</div>
+          <div class="dash-sidebar-footer">
+            <div class="dash-user-card">
+              <div class="dash-ws-avatar">${userName[0]?.toUpperCase() || 'A'}</div>
+              <div class="dash-user-meta">
+                <div style="font-size:0.82rem;font-weight:600;line-height:1.2;">${userName}</div>
+                <div style="font-family:var(--font-mono);font-size:0.69rem;color:#12a36a;display:flex;align-items:center;gap:6px;margin-top:3px;">
+                  <span class="dash-status-dot"></span>CRDT ready
+                </div>
+              </div>
             </div>
           </div>
         </aside>
@@ -185,21 +237,31 @@ export class DashboardView {
         <div class="dash-main">
           <header class="dash-topbar">
             <div class="dash-search-wrap">
-              <input id="dashSearchInput" class="dash-search-input" type="search" placeholder="Search" value="${this.searchQuery}" aria-label="Search boards or templates" />
+              <input id="dashSearchInput" class="dash-search-input" type="search" placeholder="Search boards, rooms, or templates..." value="${this.searchQuery}" aria-label="Search boards or templates" />
             </div>
+
             <div class="dash-topbar-actions">
-              <button id="dashThemeBtn" class="btn-obs-ghost btn-obs-icon" title="Toggle theme" aria-label="Toggle theme">${isDark ? DASH_ICONS.sun : DASH_ICONS.moon}</button>
-              <button id="dashNotifBtn" class="btn-obs-ghost btn-obs-icon" title="Notifications" aria-label="Notifications">${DASH_ICONS.bell}</button>
-              <button id="dashNewBoardBtn" class="btn-obs-primary">New board</button>
+              <button id="dashBackLandingBtn" class="dash-ghost-pill" title="Back to Hero Landing">← Hero</button>
+              <button id="dashThemeBtn" class="dash-icon-pill" title="Toggle theme" aria-label="Toggle theme">
+                ${isDark ? DASH_ICONS.sun : DASH_ICONS.moon}
+              </button>
+              <button id="dashNotifBtn" class="dash-icon-pill" title="Notifications" aria-label="Notifications">
+                ${DASH_ICONS.bell}
+                <span class="dash-notif-dot" aria-hidden="true"></span>
+              </button>
+              <button id="dashNewBoardBtn" class="dash-primary-pill">
+                ${DASH_ICONS.plus}
+                <span>New board</span>
+              </button>
               ${
                 this.showNotifications
                   ? `<div class="dash-notif-popover">
-                      <div style="font-weight:500;font-size:0.875rem;margin-bottom:8px;">Notifications</div>
-                      <div style="font-size:0.78rem;color:var(--text-secondary);padding:8px 0;border-bottom:1px solid var(--border-subtle);">
+                      <div style="font-weight:600;font-size:0.88rem;margin-bottom:8px;">Notifications</div>
+                      <div style="font-size:0.78rem;color:var(--dash-text-muted);padding:8px 0;border-bottom:1px solid var(--dash-border);">
                         CRDT IndexedDB persistence active for offline edits
                       </div>
-                      <div style="font-size:0.78rem;color:var(--text-secondary);padding:8px 0 0;">
-                        Room <strong>hackathon</strong> ready for collaboration
+                      <div style="font-size:0.78rem;color:var(--dash-text-muted);padding:8px 0 0;">
+                        Room <strong style="color:var(--dash-text);">hackathon</strong> ready for collaboration
                       </div>
                     </div>`
                   : ''
@@ -217,11 +279,9 @@ export class DashboardView {
     `;
 
     this.bindEvents();
+    this.mountCarouselIfPresent();
     this.cleanupCardHover?.();
     this.cleanupCardHover = initCardHoverEffects(this.container);
-    this.container.querySelectorAll<HTMLElement>('.dash-boards-grid > .board-card').forEach((card, idx) => {
-      card.style.animationDelay = `${Math.min(idx, 6) * 40}ms`;
-    });
   }
 
   private renderTabContent(): string {
@@ -234,31 +294,60 @@ export class DashboardView {
     if (this.activeTab === 'templates') {
       const keys = Object.keys(TEMPLATES_GALLERY).filter((k) => {
         const t = TEMPLATES_GALLERY[k];
-        return !q || t.title.toLowerCase().includes(q) || t.category.toLowerCase().includes(q);
+        return !q || t.title.toLowerCase().includes(q) || (t.category || '').toLowerCase().includes(q);
       });
+
       return `
         <div class="dash-header-row">
           <div>
-            <h1 style="font-size:1.45rem;">Template Gallery</h1>
-            <p style="font-size:0.85rem;color:var(--text-muted);">Launch a new collaborative board from ${keys.length} studio blueprints.</p>
+            <h1 class="dash-editorial-title">Pick a <span class="dash-editorial-serif">template</span>. Start drawing.</h1>
+            <p class="dash-header-sub">Scroll infinitely, drag, or click any blueprint tile to launch a live CRDT workspace.</p>
           </div>
         </div>
-        <div class="dash-boards-grid">
-          ${keys
-            .map((key) => {
-              const t = TEMPLATES_GALLERY[key];
-              return `
-                <div class="board-card dash-template-card" data-template="${key}">
-                  <div class="board-thumb">${t.category} • ${t.nodes.length} nodes</div>
-                  <div>
-                    <div style="font-weight:600;font-size:0.95rem;">${t.title}</div>
-                    <div style="font-size:0.78rem;color:var(--text-muted);margin-top:4px;">${t.description}</div>
+
+        ${
+          keys.length === 0
+            ? `<div class="dash-empty-state">No templates match "${this.searchQuery}".</div>`
+            : `
+              <div class="dash-tgh-panel" data-carousel-mode="templates">
+                <div id="dashTiltedCarouselHost" class="tgh-host"></div>
+                <div class="tgh-overlay">
+                  <div class="tgh-overlay-top">
+                    <span class="tgh-overlay-kicker">3D Infinite Blueprint Cylinder</span>
+                    <h2 class="tgh-overlay-heading">Scroll or drag to browse templates</h2>
+                  </div>
+                  <div class="tgh-controls">
+                    <button id="tghPrevBtn" class="tgh-nav-btn" aria-label="Previous template">${DASH_ICONS.chevronLeft}</button>
+                    <span id="tghSelectedReadout" class="tgh-selected-label">Select a template</span>
+                    <button id="tghNextBtn" class="tgh-nav-btn" aria-label="Next template">${DASH_ICONS.chevronRight}</button>
+                    <button id="tghUseSelectedBtn" class="dash-primary-pill" style="height:32px;padding:0 14px;font-size:0.8rem;">Use template</button>
                   </div>
                 </div>
-              `;
-            })
-            .join('')}
-        </div>
+              </div>
+
+              <div class="dash-section-label">
+                <span>All Templates (${keys.length})</span>
+                <span>Click to launch</span>
+              </div>
+              <div class="dash-boards-grid">
+                ${keys
+                  .map((key, idx) => {
+                    const t = TEMPLATES_GALLERY[key];
+                    const preview = this.getTemplatePreview(key, idx);
+                    return `
+                      <div class="board-card dash-template-card" data-template="${key}">
+                        <div class="board-thumb"><img src="${preview}" alt="${t.title}" /></div>
+                        <div>
+                          <div style="font-weight:600;font-size:0.95rem;">${t.title}</div>
+                          <div style="font-size:0.78rem;color:var(--dash-text-muted);margin-top:4px;">${t.category || 'Blueprint'} • ${t.nodes.length} nodes</div>
+                        </div>
+                      </div>
+                    `;
+                  })
+                  .join('')}
+              </div>
+            `
+        }
       `;
     }
 
@@ -266,20 +355,20 @@ export class DashboardView {
       return `
         <div class="dash-header-row">
           <div>
-            <h1 style="font-size:1.45rem;">Team Activity</h1>
-            <p style="font-size:0.85rem;color:var(--text-muted);">Recent workspace events and CRDT room sessions.</p>
+            <h1 class="dash-editorial-title">Team <span class="dash-editorial-serif">activity</span></h1>
+            <p class="dash-header-sub">Recent workspace events and CRDT room sessions.</p>
           </div>
         </div>
-        <div style="display:flex;flex-direction:column;gap:10px;max-width:720px;">
+        <div style="display:flex;flex-direction:column;gap:12px;max-width:740px;">
           ${this.boards
             .map(
               (b) => `
-              <div class="obs-card" style="display:flex;align-items:center;justify-content:space-between;padding:14px 18px;">
+              <div class="board-card" style="flex-direction:row;align-items:center;justify-content:space-between;padding:16px 20px;">
                 <div>
-                  <div style="font-weight:600;font-size:0.9rem;">${b.name}</div>
-                  <div style="font-size:0.78rem;color:var(--text-muted);">Workspace: ${b.workspace} • Updated ${b.updatedAt}</div>
+                  <div style="font-weight:600;font-size:0.94rem;">${b.name}</div>
+                  <div style="font-size:0.78rem;color:var(--dash-text-muted);margin-top:3px;">Workspace: ${b.workspace} • Updated ${b.updatedAt}</div>
                 </div>
-                <button class="btn-obs-ghost dash-open-board-btn" data-board="${b.id}">Open →</button>
+                <button class="dash-ghost-pill dash-open-board-btn" data-board="${b.id}">Open →</button>
               </div>
             `
             )
@@ -293,24 +382,24 @@ export class DashboardView {
       return `
         <div class="dash-header-row">
           <div>
-            <h1 style="font-size:1.75rem;font-weight:500;">Workspace settings</h1>
-            <p style="font-size:0.875rem;color:var(--text-muted);">Appearance and collaborator identity</p>
+            <h1 class="dash-editorial-title">Workspace <span class="dash-editorial-serif">settings</span></h1>
+            <p class="dash-header-sub">Appearance and collaborator identity</p>
           </div>
         </div>
-        <div class="obs-card" style="max-width:520px;display:flex;flex-direction:column;gap:16px;">
+        <div class="board-card" style="max-width:520px;gap:18px;cursor:default;">
           <div>
-            <label for="dashUserNameInput" style="display:block;font-size:0.8125rem;font-weight:500;margin-bottom:8px;">Display name</label>
+            <label for="dashUserNameInput" style="display:block;font-size:0.82rem;font-weight:600;margin-bottom:8px;">Display name</label>
             <input id="dashUserNameInput" class="dash-search-input" type="text" value="${this.getUserName()}" />
           </div>
           <div style="display:flex;align-items:center;justify-content:space-between;">
             <div>
-              <div style="font-size:0.875rem;font-weight:500;">Theme</div>
-              <div style="font-size:0.75rem;color:var(--text-muted);">${isDark ? 'Dark graphite' : 'Light graphite'}</div>
+              <div style="font-size:0.88rem;font-weight:600;">Theme</div>
+              <div style="font-size:0.76rem;color:var(--dash-text-muted);">${isDark ? 'Dark studio' : 'Editorial light paper'}</div>
             </div>
-            <button id="dashSettingsThemeBtn" class="btn-obs-ghost">Switch to ${isDark ? 'light' : 'dark'}</button>
+            <button id="dashSettingsThemeBtn" class="dash-ghost-pill">Switch to ${isDark ? 'light' : 'dark'}</button>
           </div>
           <div>
-            <button id="dashSaveSettingsBtn" class="btn-obs-primary">Save settings</button>
+            <button id="dashSaveSettingsBtn" class="dash-primary-pill">Save settings</button>
           </div>
         </div>
       `;
@@ -322,43 +411,164 @@ export class DashboardView {
       return true;
     });
 
+    const headingPrefix = this.activeTab === 'shared' ? 'Shared' : 'Recent';
+
     return `
       <div class="dash-header-row">
         <div>
-          <h1 style="font-size:1.45rem;">${this.activeTab === 'shared' ? 'Shared Boards' : 'Recent Boards'}</h1>
-          <p style="font-size:0.85rem;color:var(--text-muted);">Workspace: ${this.activeWorkspace}</p>
+          <h1 class="dash-editorial-title">${headingPrefix} <span class="dash-editorial-serif">boards</span></h1>
+          <p class="dash-header-sub">Workspace: ${this.activeWorkspace} • Infinite 3D scroll carousel—drag, wheel, or click any board to select</p>
         </div>
       </div>
+
       ${
         filtered.length === 0
           ? `<div class="dash-empty-state">
-              <p style="margin-bottom:12px;">No boards match "${this.searchQuery}".</p>
-              <button id="dashEmptyNewBtn" class="btn-obs-primary">Create New Board</button>
+              <p style="margin-bottom:14px;">No boards match "${this.searchQuery}".</p>
+              <button id="dashEmptyNewBtn" class="dash-primary-pill">Create New Board</button>
             </div>`
-          : `<div class="dash-boards-grid">
+          : `
+            <div class="dash-tgh-panel" data-carousel-mode="boards">
+              <div id="dashTiltedCarouselHost" class="tgh-host"></div>
+              <div class="tgh-overlay">
+                <div class="tgh-overlay-top">
+                  <span class="tgh-overlay-kicker">Infinite 3D Board Reel</span>
+                  <h2 class="tgh-overlay-heading">Scroll, drag or click a board</h2>
+                </div>
+                <div class="tgh-controls">
+                  <button id="tghPrevBtn" class="tgh-nav-btn" aria-label="Previous board">${DASH_ICONS.chevronLeft}</button>
+                  <span id="tghSelectedReadout" class="tgh-selected-label">Select a board</span>
+                  <button id="tghNextBtn" class="tgh-nav-btn" aria-label="Next board">${DASH_ICONS.chevronRight}</button>
+                  <button id="tghUseSelectedBtn" class="dash-primary-pill" style="height:32px;padding:0 14px;font-size:0.8rem;">Open board</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="dash-section-label">
+              <span>All ${headingPrefix} Boards (${filtered.length})</span>
+              <span>Click to open</span>
+            </div>
+            <div class="dash-boards-grid">
               ${filtered
-                .map(
-                  (b) => `
-                  <div class="board-card dash-open-board-btn" data-board="${b.id}">
-                    <div class="board-thumb">room://${b.id}</div>
-                    <div>
-                      <div style="font-weight:600;font-size:0.95rem;">${b.name}</div>
-                      <div class="board-meta" style="margin-top:6px;">
-                        <span>${b.updatedAt}</span>
-                        <span>${b.shared ? 'Shared' : 'Private'}</span>
+                .map((b, idx) => {
+                  const preview = this.getBoardPreview(b, idx);
+                  return `
+                    <div class="board-card dash-open-board-btn" data-board="${b.id}">
+                      <div class="board-thumb"><img src="${preview}" alt="${b.name}" /></div>
+                      <div>
+                        <div style="font-weight:600;font-size:0.95rem;">${b.name}</div>
+                        <div class="board-meta" style="margin-top:6px;">
+                          <span>${b.updatedAt}</span>
+                          <span>${b.shared ? 'Shared' : 'Private'}</span>
+                        </div>
                       </div>
                     </div>
-                  </div>
-                `
-                )
+                  `;
+                })
                 .join('')}
-            </div>`
+            </div>
+          `
       }
     `;
   }
 
+  private mountCarouselIfPresent(): void {
+    const host = this.container.querySelector<HTMLElement>('#dashTiltedCarouselHost');
+    const panel = this.container.querySelector<HTMLElement>('.dash-tgh-panel');
+    if (!host || !panel) return;
+
+    const mode = panel.getAttribute('data-carousel-mode');
+    const q = this.searchQuery.trim().toLowerCase();
+
+    let items: TiltedCarouselItem[] = [];
+    if (mode === 'templates') {
+      const keys = Object.keys(TEMPLATES_GALLERY).filter((k) => {
+        const t = TEMPLATES_GALLERY[k];
+        return !q || t.title.toLowerCase().includes(q) || (t.category || '').toLowerCase().includes(q);
+      });
+      items = keys.map((key, idx) => {
+        const tpl = TEMPLATES_GALLERY[key];
+        return {
+          id: key,
+          src: this.getTemplatePreview(key, idx),
+          label: tpl.title,
+          meta: `${tpl.nodes.length} nodes`,
+          badge: tpl.category
+        };
+      });
+    } else {
+      const filtered = this.boards.filter((b) => {
+        if (this.activeTab === 'shared' && !b.shared) return false;
+        if (q && !b.name.toLowerCase().includes(q) && !b.id.toLowerCase().includes(q)) return false;
+        return true;
+      });
+      items = filtered.map((b, idx) => ({
+        id: b.id,
+        src: this.getBoardPreview(b, idx),
+        label: b.name,
+        meta: b.updatedAt,
+        badge: b.shared ? 'Shared' : 'Private'
+      }));
+    }
+
+    if (items.length === 0) return;
+
+    const readoutEl = this.container.querySelector<HTMLElement>('#tghSelectedReadout');
+    const useBtn = this.container.querySelector<HTMLButtonElement>('#tghUseSelectedBtn');
+
+    const updateSelectedUI = (item: TiltedCarouselItem | null) => {
+      this.selectedCarouselItem = item;
+      if (readoutEl) {
+        readoutEl.innerHTML = item
+          ? `${item.label}<span class="tgh-selected-meta">${item.meta ?? ''}</span>`
+          : `Scroll, drag or click ${mode === 'templates' ? 'a template' : 'a board'}`;
+      }
+      if (useBtn) useBtn.disabled = !item;
+
+      if (mode === 'boards') {
+        this.container.querySelectorAll<HTMLElement>('.dash-open-board-btn').forEach((card) => {
+          card.classList.toggle('is-selected', Boolean(item && card.getAttribute('data-board') === item.id));
+        });
+      }
+    };
+
+    const openItem = (item: TiltedCarouselItem) => {
+      if (mode === 'templates') {
+        const slug = `board-${Math.random().toString(36).slice(2, 7)}`;
+        this.callbacks.onOpenBoard(slug, item.id);
+      } else {
+        this.callbacks.onOpenBoard(item.id);
+      }
+    };
+
+    updateSelectedUI(null);
+
+    this.carousel = new TiltedGridCarousel(host, {
+      items,
+      speed: 5.5,
+      autoplay: true,
+      wheel: 'always',
+      defaultSelected: null,
+      tileHeight: 48,
+      aspectRatio: 16 / 9,
+      gap: 6,
+      axis: 52,
+      curve: 78,
+      fade: 12,
+      onSelect: (item) => updateSelectedUI(item),
+      onActivate: (item) => openItem(item)
+    });
+
+    this.container.querySelector('#tghPrevBtn')?.addEventListener('click', () => this.carousel?.scrollBy(-1));
+    this.container.querySelector('#tghNextBtn')?.addEventListener('click', () => this.carousel?.scrollBy(1));
+    useBtn?.addEventListener('click', () => {
+      if (this.selectedCarouselItem) openItem(this.selectedCarouselItem);
+    });
+  }
+
   private bindEvents(): void {
     document.getElementById('dashGoLanding')?.addEventListener('click', () => this.callbacks.onGoLanding());
+    document.getElementById('dashBackLandingBtn')?.addEventListener('click', () => this.callbacks.onGoLanding());
     document.getElementById('dashCollapseSidebar')?.addEventListener('click', () => {
       this.sidebarCollapsed = !this.sidebarCollapsed;
       this.render();

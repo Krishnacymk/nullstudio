@@ -1,8 +1,11 @@
+import * as React from 'react';
+import { createRoot, type Root } from 'react-dom/client';
 import type { DeadLetterItem } from '../types/canvas';
 import { WorkflowEngine, WorkflowRunResult } from '../workflow/engine';
-import { WorkflowGenerator, WorkflowTemplate } from '../workflow/generator';
+import { WorkflowGenerator } from '../workflow/generator';
 import { AIAssistant } from '../ai/assistant';
 import { TEMPLATES_GALLERY } from '../templates/gallery';
+import { WorkflowMenubarRow, toolbarBridge } from './TopToolbars';
 
 export interface WorkflowUiCallbacks {
   onRunSimulation: (mode: 'dry-run' | 'live') => void;
@@ -20,7 +23,7 @@ export class WorkflowUi {
   private isDlqOpen: boolean = false;
   private isAiModalOpen: boolean = false;
   private isTemplatesModalOpen: boolean = false;
-  private lastExecutionResult: WorkflowRunResult | null = null;
+  private execBarRoot: Root | null = null;
 
   constructor(
     engine: WorkflowEngine,
@@ -42,20 +45,16 @@ export class WorkflowUi {
   }
 
   public setExecutionResult(result: WorkflowRunResult): void {
-    this.lastExecutionResult = result;
-    this.renderExecutionMonitor();
+    toolbarBridge.setState({
+      lastExecutionResult: result,
+      liveRunActive: result.mode === 'live'
+    });
   }
 
   public updateDlqBadge(): void {
     const list = this.engine.getDeadLetters();
     const unresolvedCount = list.filter((d) => !d.replayed).length;
-    const badge = document.getElementById('dlqBadgeCount');
-    const dlqBtn = document.getElementById('btnOpenDlq');
-
-    if (badge) badge.textContent = `${unresolvedCount}`;
-    if (dlqBtn) {
-      dlqBtn.classList.toggle('has-errors', unresolvedCount > 0);
-    }
+    toolbarBridge.setState({ dlqCount: unresolvedCount });
 
     if (this.isDlqOpen) {
       this.renderDlqItems();
@@ -63,11 +62,7 @@ export class WorkflowUi {
   }
 
   public updateChaosButton(enabled: boolean): void {
-    const btn = document.getElementById('btnToggleChaos');
-    if (btn) {
-      btn.textContent = enabled ? 'Chaos: ON' : 'Chaos: OFF';
-      btn.classList.toggle('active', enabled);
-    }
+    toolbarBridge.setState({ chaosEnabled: enabled });
   }
 
   private render(): void {
@@ -82,56 +77,25 @@ export class WorkflowUi {
       workspace.parentElement?.insertBefore(execBar, workspace);
     }
 
-    execBar.innerHTML = `
-      <div class="exec-bar-left">
-        <button id="btnRunDryRun" class="btn-exec btn-dry-run" title="Simulate workflow without external side effects">
-          <svg viewBox="0 0 24 24" width="13" height="13" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"></polygon></svg>
-          <span>Dry-Run</span>
-        </button>
-        <button id="btnRunLive" class="btn-exec btn-live" title="Run live execution across canvas nodes with real backend dispatches">
-          <svg viewBox="0 0 24 24" width="13" height="13" stroke="currentColor" fill="none" stroke-width="2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon></svg>
-          <span>Live Run</span>
-        </button>
-        <button id="btnToggleChaos" class="btn-exec btn-chaos" title="Inject transient timeouts/rate limits to test failure recovery">
-          <span>Chaos: OFF</span>
-        </button>
-        <div id="execMonitorStatus" class="exec-status-pill" style="display:none;"></div>
-      </div>
-      <div class="exec-bar-center">
-        <button id="btnOpenTemplatesModal" class="btn-exec btn-templates" title="Open templates gallery">
-          <svg viewBox="0 0 24 24" width="16" height="16" stroke="currentColor" fill="none" stroke-width="1.5"><rect x="3" y="3" width="7" height="7"></rect><rect x="14" y="3" width="7" height="7"></rect><rect x="14" y="14" width="7" height="7"></rect><rect x="3" y="14" width="7" height="7"></rect></svg>
-          <span>Templates</span>
-        </button>
-        <button id="btnOpenAiModal" class="btn-exec btn-ai" title="Workflow generator">
-          <svg viewBox="0 0 24 24" width="16" height="16" stroke="currentColor" fill="none" stroke-width="1.5"><circle cx="12" cy="12" r="9"></circle><path d="M12 8v8"></path><path d="M8 12h8"></path></svg>
-          <span>Builder</span>
-        </button>
-        <button id="btnOpenDlq" class="btn-exec btn-dlq" title="Dead-letter inbox: inspect errors and replay failed steps">
-          <svg viewBox="0 0 24 24" width="16" height="16" stroke="currentColor" fill="none" stroke-width="1.5"><polyline points="22 12 16 12 14 15 10 15 8 12 2 12"></polyline><path d="M5.45 5.11L2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"></path></svg>
-          <span>DLQ Inbox</span> <span id="dlqBadgeCount" class="dlq-count-badge">0</span>
-        </button>
-      </div>
-      <div class="exec-bar-right">
-        <button id="btnToggleSnapGrid" class="btn-exec-tool" title="Toggle Snap to Grid (20px)">
-          <svg viewBox="0 0 24 24" width="13" height="13" stroke="currentColor" fill="none" stroke-width="2"><rect x="3" y="3" width="7" height="7"></rect><rect x="14" y="3" width="7" height="7"></rect><rect x="14" y="14" width="7" height="7"></rect><rect x="3" y="14" width="7" height="7"></rect></svg>
-          <span>Grid</span>
-        </button>
-        <button id="btnSpawnStress" class="btn-exec-tool btn-spawner" title="Spawn 500 objects inside a single Yjs transaction">
-          <span>+500 Objects</span>
-        </button>
-        <button id="btnSimulate1000Workers" class="btn-exec-tool btn-spawner" title="Simulate 1,000 concurrent active people working at 60 FPS">
-          <span>1000 Workers</span>
-        </button>
-        <button id="btnDualClientToggle" class="btn-exec-tool btn-dual-sub" title="In-Page Simulation for demo testing">
-          <svg viewBox="0 0 24 24" width="13" height="13" stroke="currentColor" fill="none" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"></rect><line x1="12" y1="3" x2="12" y2="21"></line></svg>
-          <span>Dual View</span>
-        </button>
-        <button id="btnSyncDebugger" class="btn-exec-tool" title="Open CRDT Sync & Conflict Debugger">
-          <svg viewBox="0 0 24 24" width="13" height="13" stroke="currentColor" fill="none" stroke-width="2"><path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67"></path></svg>
-          <span>Sync</span>
-        </button>
-      </div>
-    `;
+    toolbarBridge.setState({
+      workflowCallbacks: {
+        onRunSimulation: (mode) => this.callbacks.onRunSimulation(mode),
+        onToggleChaos: () => {
+          const active = this.engine.toggleChaos();
+          this.updateChaosButton(active);
+          this.callbacks.onToggleChaos(active);
+          return active;
+        },
+        onOpenTemplates: () => this.toggleTemplatesModal(true),
+        onOpenBuilder: () => this.toggleAiModal(true),
+        onOpenDlq: () => this.toggleDlq(true)
+      }
+    });
+
+    if (!this.execBarRoot) {
+      this.execBarRoot = createRoot(execBar);
+    }
+    this.execBarRoot.render(React.createElement(WorkflowMenubarRow));
 
     // Dead-Letter Inbox Drawer
     let dlqDrawer = document.getElementById('dlqDrawer');
@@ -266,37 +230,7 @@ export class WorkflowUi {
     });
   }
 
-  private renderExecutionMonitor(): void {
-    const statusEl = document.getElementById('execMonitorStatus');
-    if (!statusEl || !this.lastExecutionResult) return;
-
-    const res = this.lastExecutionResult;
-    statusEl.style.display = 'inline-flex';
-    statusEl.className = `exec-status-pill ${res.success ? 'status-success' : 'status-failed'}`;
-    statusEl.innerHTML = `
-      <span>${res.success ? 'Passed' : 'Failed'} • ${res.mode}: ${res.stepsCompleted}/${res.totalSteps} steps (${res.durationMs}ms)</span>
-    `;
-  }
-
   private setupListeners(): void {
-    document.getElementById('btnRunDryRun')?.addEventListener('click', () => {
-      this.callbacks.onRunSimulation('dry-run');
-    });
-
-    document.getElementById('btnRunLive')?.addEventListener('click', () => {
-      this.callbacks.onRunSimulation('live');
-    });
-
-    document.getElementById('btnToggleChaos')?.addEventListener('click', () => {
-      const active = this.engine.toggleChaos();
-      this.updateChaosButton(active);
-      this.callbacks.onToggleChaos(active);
-    });
-
-    document.getElementById('btnOpenDlq')?.addEventListener('click', () => {
-      this.toggleDlq(true);
-    });
-
     document.getElementById('btnCloseDlq')?.addEventListener('click', () => {
       this.toggleDlq(false);
     });
@@ -306,16 +240,8 @@ export class WorkflowUi {
       this.updateDlqBadge();
     });
 
-    document.getElementById('btnOpenAiModal')?.addEventListener('click', () => {
-      this.toggleAiModal(true);
-    });
-
     document.getElementById('btnCloseAiModal')?.addEventListener('click', () => {
       this.toggleAiModal(false);
-    });
-
-    document.getElementById('btnOpenTemplatesModal')?.addEventListener('click', () => {
-      this.toggleTemplatesModal(true);
     });
 
     // Preset Prompt chips
@@ -391,7 +317,7 @@ export class WorkflowUi {
     const container = document.getElementById('dlqItemsContainer');
     if (!container) return;
 
-    const list = this.engine.getDeadLetters();
+    const list: DeadLetterItem[] = this.engine.getDeadLetters();
     if (list.length === 0) {
       container.innerHTML = `
         <div class="dlq-empty-state">
@@ -438,7 +364,7 @@ export class WorkflowUi {
         const dlqId = btn.getAttribute('data-dlq-id');
         if (dlqId) {
           btn.textContent = 'Replaying...';
-          const ok = await this.callbacks.onReplayDlq(dlqId);
+          await this.callbacks.onReplayDlq(dlqId);
           this.updateDlqBadge();
         }
       });

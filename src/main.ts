@@ -2,6 +2,7 @@ import './styles/obsidian.css';
 import './styles/landing.css';
 import './styles/dashboard.css';
 import './styles/launchReel.css';
+import './styles/menubar.css';
 import { CRDTStore } from './store/crdt';
 import { CanvasEngine } from './canvas/controller';
 import { CollaborativeToolbar } from './components/toolbar';
@@ -1138,13 +1139,35 @@ class CollaborativeCanvasApp {
     });
 
     window.addEventListener('keydown', (e) => {
-      if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
+      const canvasViewEl = document.getElementById('canvasView');
+      if (!canvasViewEl || canvasViewEl.style.display === 'none') return;
+      if (document.body.classList.contains('presentation-mode-active')) return;
+      const aiModal = document.getElementById('aiWorkflowModal');
+      const tplModal = document.getElementById('templatesGalleryModal');
+      if (aiModal?.style.display === 'flex' || tplModal?.style.display === 'flex') return;
+
+      const targetEl = e.target as HTMLElement | null;
+      if (
+        e.target instanceof HTMLInputElement ||
+        e.target instanceof HTMLTextAreaElement ||
+        targetEl?.isContentEditable
+      ) {
+        return;
+      }
+      if (
+        document.querySelector(
+          '[data-slot="menubar-content"][data-state="open"], [role="menu"][data-state="open"]'
+        )
+      ) {
+        return;
+      }
 
       const app = this.getActiveApp();
       const isBob = app === this.secondaryApp;
       const key = e.key.toLowerCase();
 
       if (e.code === 'Space' && !e.repeat) {
+        if (targetEl?.closest('button, [role="menuitem"], [role="option"], a')) return;
         e.preventDefault();
         app.engine.setSpacePan(true);
         return;

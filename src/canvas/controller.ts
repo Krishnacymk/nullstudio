@@ -150,6 +150,8 @@ export class CanvasEngine implements CanvasController {
     onThemeChange(() => {
       this.dotPattern = null;
       this.dotPatternStep = 0;
+      this.minimapDirty = true;
+      this.renderDirty = true;
     });
   }
 
@@ -759,11 +761,12 @@ export class CanvasEngine implements CanvasController {
     const sh = el.height * this.camera.zoom;
     const isSelected = this.selectedIds.has(el.id);
 
+    const isDark = getTheme() === 'dark';
     this.ctx.save();
-    this.ctx.fillStyle = 'rgba(30, 41, 59, 0.25)';
+    this.ctx.fillStyle = isDark ? 'rgba(30, 41, 59, 0.25)' : 'rgba(148, 163, 184, 0.12)';
     this.ctx.fillRect(s.x, s.y, sw, sh);
 
-    this.ctx.strokeStyle = isSelected ? '#3b82f6' : 'rgba(148, 163, 184, 0.4)';
+    this.ctx.strokeStyle = isSelected ? '#3b82f6' : isDark ? 'rgba(148, 163, 184, 0.4)' : 'rgba(100, 116, 139, 0.45)';
     this.ctx.lineWidth = isSelected ? 2 : 1.5;
     this.ctx.setLineDash([8, 6]);
     this.ctx.strokeRect(s.x, s.y, sw, sh);
@@ -775,12 +778,12 @@ export class CanvasEngine implements CanvasController {
     this.ctx.font = `600 ${Math.max(10, 11 * this.camera.zoom)}px system-ui, sans-serif`;
     const tagW = this.ctx.measureText(tagTitle).width + 16;
 
-    this.ctx.fillStyle = isSelected ? '#3b82f6' : '#334155';
+    this.ctx.fillStyle = isSelected ? '#3b82f6' : isDark ? '#334155' : '#e2e8f0';
     this.ctx.beginPath();
     this.ctx.roundRect(s.x, s.y - tagH, tagW, tagH, [4, 4, 0, 0]);
     this.ctx.fill();
 
-    this.ctx.fillStyle = '#ffffff';
+    this.ctx.fillStyle = isSelected || isDark ? '#ffffff' : '#1e293b';
     this.ctx.textBaseline = 'middle';
     this.ctx.fillText(tagTitle, s.x + 8, s.y - tagH / 2);
 
@@ -867,7 +870,7 @@ export class CanvasEngine implements CanvasController {
       const radius = sw < 30 ? 3 : 8;
       if (!isSelected && !isFlashed && sw >= 24) {
         // Fast 2px shadow offset without software Gaussian blur
-        this.ctx.fillStyle = 'rgba(0, 0, 0, 0.25)';
+        this.ctx.fillStyle = getTheme() === 'dark' ? 'rgba(0, 0, 0, 0.25)' : 'rgba(15, 23, 42, 0.12)';
         this.ctx.fillRect(s.x + 2, s.y + 3, sw, sh);
       }
       if (sw < 35 && !isSelected && !isFlashed) {
@@ -1027,7 +1030,8 @@ export class CanvasEngine implements CanvasController {
 
     const fontFamily = el?.fontFamily || 'system-ui, -apple-system, sans-serif';
     this.ctx.font = `600 ${fontSize}px ${fontFamily}`;
-    this.ctx.fillStyle = '#0f172a';
+    const isDark = getTheme() === 'dark';
+    this.ctx.fillStyle = el?.type === 'text' ? (isDark ? '#ededef' : '#141518') : '#0f172a';
     this.ctx.textBaseline = 'top';
 
     const lineHeight = fontSize * 1.35;
@@ -1187,16 +1191,17 @@ export class CanvasEngine implements CanvasController {
 
     // Connector Text Label along midpoint
     if (conn.connectorLabel) {
+      const isDark = getTheme() === 'dark';
       this.ctx.font = '600 11px system-ui, sans-serif';
       const labelW = this.ctx.measureText(conn.connectorLabel).width + 12;
-      this.ctx.fillStyle = '#1e293b';
+      this.ctx.fillStyle = isDark ? '#1e293b' : '#ffffff';
       this.ctx.beginPath();
       this.ctx.roundRect(midX - labelW / 2, midY - 10, labelW, 20, 4);
       this.ctx.fill();
-      this.ctx.strokeStyle = '#475569';
+      this.ctx.strokeStyle = isDark ? '#475569' : '#cbd5e1';
       this.ctx.stroke();
 
-      this.ctx.fillStyle = '#f8fafc';
+      this.ctx.fillStyle = isDark ? '#f8fafc' : '#0f172a';
       this.ctx.textBaseline = 'middle';
       this.ctx.textAlign = 'center';
       this.ctx.fillText(conn.connectorLabel, midX, midY);
@@ -1484,9 +1489,10 @@ export class CanvasEngine implements CanvasController {
       }
     }
 
+    const isDark = getTheme() === 'dark';
     this.ctx.save();
-    this.ctx.fillStyle = 'rgba(255, 255, 255, 0.95)';
-    this.ctx.strokeStyle = '#CFCBC0';
+    this.ctx.fillStyle = isDark ? 'rgba(24, 25, 28, 0.92)' : 'rgba(255, 255, 255, 0.95)';
+    this.ctx.strokeStyle = isDark ? 'rgba(237, 237, 239, 0.14)' : '#CFCBC0';
     this.ctx.lineWidth = 1.2;
     this.ctx.beginPath();
     this.ctx.roundRect(mapX, mapY, mapW, mapH, 8);
@@ -1559,7 +1565,7 @@ export class CanvasEngine implements CanvasController {
     const sy = e.clientY - rect.top;
     const world = this.screenToWorld(sx, sy);
 
-    if (e.button === 1 || this.spacePanPressed || this.currentTool === 'pan' || (e.shiftKey && this.currentTool === 'pan')) {
+    if (e.button === 1 || this.spacePanPressed || this.currentTool === 'pan') {
       this.isPanning = true;
       this.panStart = { x: e.clientX, y: e.clientY };
       this.cameraStart = { ...this.camera };
