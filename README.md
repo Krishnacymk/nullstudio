@@ -1,126 +1,132 @@
-# NullStudio 🎨⚡
-### AI-Powered, Offline-First, Real-Time NullStudio Workspace
+# NullStudio
 
-[![CRDT Vitest Tests](https://img.shields.io/badge/CRDT%20Tests-7%2F7%20Passed-brightgreen)](tests/crdt/acceptance.test.js)
+An offline-first collaborative canvas and executable workflow studio built with TypeScript, HTML5 Canvas 2D (`SpatialGrid`), Yjs CRDTs, and Node.js WebSocket persistence.
+
+[![CRDT Acceptance Tests](https://img.shields.io/badge/CRDT%20Tests-7%2F7%20Passed-brightgreen)](tests/crdt/acceptance.test.js)
 [![Feature Tests](https://img.shields.io/badge/Feature%20Tests-6%2F6%20Passed-brightgreen)](tests/features_test.js)
-[![Scale Benchmark](https://img.shields.io/badge/10%2C000%20Objects-0.07ms%20Query-blue)](tests/benchmark_scale.js)
-[![PWA](https://img.shields.io/badge/PWA-Offline%20Ready-orange)](dist/manifest.webmanifest)
-
-Collaborative Canvas 2.0 is an enterprise-grade, offline-first NullStudio combining **real-time multiplayer synchronization**, **visual workflow automation**, **AI canvas intelligence**, and **high-performance rendering (60 FPS at 10,000+ objects)**.
+[![Scale Benchmark](https://img.shields.io/badge/10%2C000%20Objects-0.10ms%20Query-blue)](tests/benchmark_scale.js)
+[![PWA](https://img.shields.io/badge/PWA-Offline%20Ready-informational)](manifest.json)
 
 ---
 
-## 🌟 Key Features
+## Core Capabilities
 
-### 1. Real-Time Multiplayer Collaboration
-- **Yjs CRDT Single Source of Truth**: Guaranteed deterministic convergence with dual transport (`y-websocket` primary + `y-webrtc` peer-to-peer mesh).
-- **Character-Level Text Merging**: Concurrent typing in the same note merges character-by-character via `Y.Text`.
-- **User-Isolated Undo/Redo**: `Ctrl+Z` reverses only your personal changes, never a teammate's edits.
-- **Interactive Conflict Badges**: Scalar collisions (`x, y, width, height, color`) display winning vs losing values with 1-click restore.
-- **Awareness Cursors**: Live multi-user cursors with personalized name badges and colors.
+### 1. Real-Time Multiplayer & Offline CRDTs
+- **Yjs Single Source of Truth**: Deterministic state convergence across `y-websocket` relay, optional `y-webrtc` P2P transport, and browser `y-indexeddb` offline storage.
+- **Character-Level Text Merging**: Concurrent edits inside the same note merge character-by-character via `Y.Text`.
+- **User-Isolated Undo/Redo**: `Ctrl+Z` and `Ctrl+Y` revert or reapply only your local transactions (`LOCAL_ORIGIN`) without affecting peer changes.
+- **Interactive Conflict Badges**: Scalar collisions (`x`, `y`, `width`, `height`, `color`) surface winning vs. alternative values with one-click restore.
+- **Collaboration & Simulation**: Live peer cursors, object-level comment threads, capped voting sessions with ranked leaderboards, task assignments, dual-client view (`Alice` & `Bob`), and a 1,000-worker concurrency simulation.
 
-### 2. AI-Powered Canvas Intelligence
-- **Board Summarizer**: Executive summary, key decisions, action items, risks, and next steps with Markdown export.
-- **AI Mind Map Generator**: Generates hierarchical mind maps with radial layout and automatic connectors.
-- **Smart Clustering**: Groups sticky notes semantically using token distance matrices and color coding.
-- **AI Duplicate Detection**: Identifies repeated or near-duplicate notes with similarity percentages and merge options.
-- **Action Item Extraction**: Parses canvas discussions into structured tasks (assignee, priority, status).
+### 2. Visual Workflow Automation (DAG Engine)
+- **Topological Execution**: Executes connected canvas nodes in topological order using Kahn's algorithm with cycle detection.
+- **Dry-Run vs. Live HTTP**: Dry-run mode validates graph order and payloads locally; live mode dispatches HTTP/webhook steps.
+- **Chaos Mode & Dead-Letter Queue (DLQ)**: Inject transient failures to test error handling, inspect failed payloads, and replay steps from the DLQ drawer.
+- **Natural-Language Workflow Builder**: Generates connected multi-step pipelines from text prompts.
 
-### 3. Visual Workflow Automation (DAG Engine)
-- **Topological DAG Execution**: Runs automated pipelines in topological order using **Kahn's Algorithm**.
-- **Cycle Detection**: Halts execution on circular dependencies with clear error diagnostics.
-- **Live vs Dry-Run Simulation**: Dry-run validates payloads and node transitions; live run dispatches real HTTP/webhook calls.
-- **Persistent Dead-Letter Queue (DLQ)**: Records failed actions with full payloads; supports 1-click replay with exponential backoff.
-- **AI Workflow Builder**: Generates multi-step pipelines from natural language prompts.
+### 3. Canvas Synthesis (Local-First)
+- **Board Summarizer**: Produces structured executive summaries, decisions, action items, risks, and next steps with Markdown export.
+- **Mind Map Generator**: Creates radial mind maps with auto-positioned connectors.
+- **Semantic Clustering & Duplicate Detection**: Groups related sticky notes by token similarity and flags near-duplicates for merge.
+- **Task Extraction**: Converts board notes into assignable Kanban tasks after review.
 
-### 4. Advanced Diagramming & Whiteboard
-- **Multi-Selection & Marquee**: Drag-to-select, bounding box handles, batch movement, alignment, and distribution.
-- **Smart Connectors**: Straight, elbow (orthogonal), and curved Bézier connectors with bidirectional arrowheads and labels.
-- **Transformation Controls**: 8-point resize handles, aspect-ratio lock, and rotation handle.
-- **Studio Template Gallery**: 13 pre-built templates (Brainstorming, SWOT, Business Model, Kanban, Sprint Planning, Architecture).
-- **Presentation Mode**: Fullscreen presentation player with camera framing, slide counters, and speaker notes.
+### 4. Diagramming, Templates & Export
+- **Canvas Tools**: Multi-select marquee, alignment & distribution, 8-point resize, rotation, snap-to-grid, smart alignment guides, and straight/elbow/curved connectors.
+- **13 Built-In Templates**: Brainstorming, SWOT, Business Model Canvas, Kanban, User Journey, Mind Map, Decision Flowchart, System Architecture, Roadmap, Sprint Planning, Incident Response, Onboarding, and Payment Flow.
+- **Presentation Mode**: Fullscreen slide framing with camera transitions, slide counter, and speaker notes.
+- **6 Export Formats**: High-Res PNG, Vector SVG, Printable PDF, Markdown Notes, Schema v2 JSON (with import), and Tasks CSV.
 
-### 5. High-Performance Rendering & Scalability
-- **2D Spatial Grid**: $O(1)$ cell-based range queries reducing 10,000-object viewport culling time to **0.07 ms** (<16.7ms frame budget).
-- **Frustum Culling**: PixiJS v8 scene graph culling with live telemetry HUD (FPS, frame time, visible vs culled counts).
-
-### 6. Production Security & Data Portability
-- **Durable Disk Backups**: Server-side append-only `.bin` journal with periodic snapshot compaction in `./data/backups/`.
-- **Server RBAC**: Query token role enforcement (`editor` vs read-only `viewer`).
-- **Multi-Format Export**: Vector SVG, Lossless Schema v2 JSON, Task Management CSV, and Markdown outline.
+### 5. Spatial Rendering & Server Persistence
+- **2D Spatial Grid**: Viewport frustum culling (`SpatialGrid`) paired with an offscreen-cached dot grid, minimap, and a live telemetry HUD (frame rate, frame time, total/visible/culled counts).
+- **Durable Server Backups**: Append-only `.bin` update journals with snapshot compaction in `./data/backups/` and query-token RBAC (`editor` vs. `viewer`).
 
 ---
 
-## 🚀 Quick Start
+## Quick Start
 
 ### Prerequisites
-- Node.js v18+ (tested on Node v20/v24)
+- Node.js v18+
 - npm v9+
 
-### 1. Installation
+### 1. Clone and Install
 ```bash
-git clone <repository-url>
-cd NullStudio
+git clone https://github.com/Krishnacymk/nullstudio.git
+cd nullstudio
 npm install
 ```
 
-### 2. Configure Environment
+### 2. Configure Environment (Optional)
 ```bash
 cp .env.example .env
-# Optionally add your GEMINI_API_KEY for external AI calls
+# Optional: set GEMINI_API_KEY, PORT, DATA_DIR, or webhook URLs
 ```
 
-### 3. Run Development Server
+### 3. Run Locally
 ```bash
-# Start both client and WebSocket relay server:
+# Development client (Vite, http://localhost:5173):
+npm run dev
+
+# Build production bundle and start the WebSocket relay + app server (http://localhost:3000):
+npm run build
 npm run start
-# Open http://localhost:3000 in your browser
 ```
 
 ---
 
-## 🧪 Running Automated Tests
+## Automated Tests & Benchmarks
 
 ```bash
-# Run CRDT 7-point acceptance test suite:
+# CRDT 7-case acceptance suite
 npm test
 
-# Run feature and integration test suite:
+# Feature & integration suite (6 cases)
 npm run test:features
 
-# Run 10,000-object scale benchmark:
+# 10,000-object spatial grid & CRDT benchmark
 npm run test:scale
 
-# Run all test suites:
+# Additional suites
+npm run test:fuzz
+npm run test:load
+npm run test:1000
+
+# Run full test suite
 npm run test:all
 ```
 
 ---
 
-## ⌨️ Keyboard Shortcuts
+## Keyboard Shortcuts
 
 | Shortcut | Action |
 | :--- | :--- |
-| `Ctrl+Z` / `Cmd+Z` | Undo last personal change (isolated) |
-| `Ctrl+Y` / `Cmd+Y` | Redo last personal change |
-| `Ctrl+D` / `Cmd+D` | Duplicate selected elements |
-| `Ctrl+G` / `Cmd+G` | Group selected elements |
-| `Ctrl+Shift+G` | Ungroup selected elements |
-| `Ctrl+A` / `Cmd+A` | Select all elements |
-| `Delete` / `Backspace` | Soft-delete selected elements |
-| `Space + Drag` | Pan camera |
-| `Wheel` | Zoom in / Zoom out |
-| `Escape` | Clear selection / Exit presentation mode |
+| `V` | Select & marquee tool |
+| `N` | Sticky note |
+| `R` | Box / rectangle |
+| `C` | Circle |
+| `T` | Text |
+| `L` | Connector arrow |
+| `F` | Presentation slide frame |
+| `H` / `Space + Drag` | Pan camera |
+| `0` | Fit content to screen |
+| `Wheel` | Zoom in / out |
+| `Ctrl+Z` / `Cmd+Z` | Isolated undo |
+| `Ctrl+Y` / `Cmd+Y` | Redo |
+| `Ctrl+D` / `Cmd+D` | Duplicate selected |
+| `Ctrl+G` / `Ctrl+Shift+G` | Group / ungroup selected |
+| `Ctrl+A` / `Cmd+A` | Select all |
+| `Delete` / `Backspace` | Delete selected |
+| `Escape` | Clear selection / exit presentation |
 
 ---
 
-## 📊 Scale Benchmark Results (10,000 Objects)
+## Scale Benchmark (`npm run test:scale`)
 
-| Object Count | CRDT Insertion | Viewport Query Time | Frame Budget Margin | Update Size |
-| :--- | :--- | :--- | :--- | :--- |
-| **500** | 15 ms | 0.21 ms | 98.7% Headroom | 102.4 KB |
-| **1,000** | 19 ms | 0.05 ms | 99.7% Headroom | 206.5 KB |
-| **5,000** | 75 ms | 0.05 ms | 99.7% Headroom | 1,080.6 KB |
-| **10,000** | 119 ms | **0.07 ms** | **99.5% Headroom** | 2,080.0 KB |
+Measured locally via `node tests/benchmark_scale.js`:
 
-*Measured on standard laptop hardware: Viewport querying completes in 0.07ms, well under the 16.7ms frame budget required for 60 FPS.*
+| Object Count | CRDT Insertion | Viewport Query Time | Serialized Update Size |
+| :--- | :--- | :--- | :--- |
+| **500** | 24 ms | 0.273 ms | 102.4 KB |
+| **1,000** | 30 ms | 0.139 ms | 206.5 KB |
+| **5,000** | 133 ms | 0.080 ms | 1,080.6 KB |
+| **10,000** | 183 ms | **0.099 ms** | 2,177.6 KB |
