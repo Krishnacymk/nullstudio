@@ -1,6 +1,6 @@
 # NullStudio
 
-An offline-first collaborative canvas and executable workflow studio built with TypeScript, HTML5 Canvas 2D (`SpatialGrid`), Yjs CRDTs, and Node.js WebSocket persistence.
+An offline-first collaborative canvas and runnable workflow studio built with **TypeScript**, **HTML5 Canvas 2D (`SpatialGrid`)**, **Yjs CRDTs**, and **Node.js WebSocket persistence**.
 
 [![CRDT Acceptance Tests](https://img.shields.io/badge/CRDT%20Tests-7%2F7%20Passed-brightgreen)](tests/crdt/acceptance.test.js)
 [![Feature Tests](https://img.shields.io/badge/Feature%20Tests-6%2F6%20Passed-brightgreen)](tests/features_test.js)
@@ -9,46 +9,46 @@ An offline-first collaborative canvas and executable workflow studio built with 
 
 ---
 
-## Core Capabilities
+## Main Features
 
-### 1. Real-Time Multiplayer & Offline CRDTs
-- **Yjs Single Source of Truth**: Deterministic state convergence across `y-websocket` relay, optional `y-webrtc` P2P transport, and browser `y-indexeddb` offline storage.
-- **Character-Level Text Merging**: Concurrent edits inside the same note merge character-by-character via `Y.Text`.
-- **User-Isolated Undo/Redo**: `Ctrl+Z` and `Ctrl+Y` revert or reapply only your local transactions (`LOCAL_ORIGIN`) without affecting peer changes.
-- **Interactive Conflict Badges**: Scalar collisions (`x`, `y`, `width`, `height`, `color`) surface winning vs. alternative values with one-click restore.
-- **Collaboration & Simulation**: Live peer cursors, object-level comment threads, capped voting sessions with ranked leaderboards, task assignments, dual-client view (`Alice` & `Bob`), and a 1,000-worker concurrency simulation.
+### 1. Live & Offline CRDTs
+- **Yjs as One Source of Truth**: Every client converges to the same state via the `y-websocket` relay, optional `y-webrtc` peer-to-peer transport, and `y-indexeddb` browser storage.
+- **Text Merging Down to the Letter**: When two people type in the same note at once, edits blend character-by-character using `Y.Text`.
+- **Undo / Redo That Stays Yours**: `Ctrl+Z` and `Ctrl+Y` roll back or replay only your own local changes (`LOCAL_ORIGIN`) while leaving peer work untouched.
+- **Conflict Badges You Can Click**: When scalar values clash (`x`, `y`, `width`, `height`, `color`), you see which value won and which lost—one click restores the alternative.
+- **Working Together & Testing It**: Live peer cursors, object-level comment threads, capped voting rounds with ranked results, task assignments, dual-client view (`Alice` & `Bob`), and a 1,000-worker concurrency simulation.
 
 ### 2. Visual Workflow Automation (DAG Engine)
-- **Topological Execution**: Executes connected canvas nodes in topological order using Kahn's algorithm with cycle detection.
-- **Dry-Run vs. Live HTTP**: Dry-run mode validates graph order and payloads locally; live mode dispatches HTTP/webhook steps.
-- **Chaos Mode & Dead-Letter Queue (DLQ)**: Inject transient failures to test error handling, inspect failed payloads, and replay steps from the DLQ drawer.
-- **Natural-Language Workflow Builder**: Generates connected multi-step pipelines from text prompts.
+- **Runs in Order**: Connected canvas nodes execute in topological order using Kahn's algorithm, with built-in cycle detection.
+- **Dry-Run vs. Live HTTP**: Dry-run checks graph order and payloads locally; live mode dispatches real HTTP/webhook steps.
+- **Chaos Mode & Dead-Letter Queue (DLQ)**: Inject failures to test error handling, inspect failed payloads, and replay steps from the DLQ drawer.
+- **Build Workflows With Plain Words**: Type a prompt to generate a connected multi-step pipeline directly on the canvas.
 
 ### 3. Canvas Synthesis (Local-First)
-- **Board Summarizer**: Produces structured executive summaries, decisions, action items, risks, and next steps with Markdown export.
-- **Mind Map Generator**: Creates radial mind maps with auto-positioned connectors.
-- **Semantic Clustering & Duplicate Detection**: Groups related sticky notes by token similarity and flags near-duplicates for merge.
+- **Board Summarizer**: Generates key points, decisions, action items, risks, and next steps, with Markdown export.
+- **Mind Map Generator**: Builds radial mind maps and automatically places connectors.
+- **Semantic Clustering & Duplicate Detection**: Groups related notes by word similarity and flags near-duplicates so you can merge them safely.
 - **Task Extraction**: Converts board notes into assignable Kanban tasks after review.
 
 ### 4. Diagramming, Templates & Export
-- **Canvas Tools**: Multi-select marquee, alignment & distribution, 8-point resize, rotation, snap-to-grid, smart alignment guides, and straight/elbow/curved connectors.
+- **Canvas Tools**: Marquee multi-select, align and distribute, 8-point resize, rotation, snap-to-grid, smart alignment guides, and straight / elbow / curved connectors.
 - **13 Built-In Templates**: Brainstorming, SWOT, Business Model Canvas, Kanban, User Journey, Mind Map, Decision Flowchart, System Architecture, Roadmap, Sprint Planning, Incident Response, Onboarding, and Payment Flow.
-- **Presentation Mode**: Fullscreen slide framing with camera transitions, slide counter, and speaker notes.
+- **Presentation Mode**: Fullscreen slides with camera transitions, a slide counter, and speaker notes.
 - **6 Export Formats**: High-Res PNG, Vector SVG, Printable PDF, Markdown Notes, Schema v2 JSON (with import), and Tasks CSV.
 
 ### 5. Spatial Rendering & Server Persistence
-- **2D Spatial Grid**: Viewport frustum culling (`SpatialGrid`) paired with an offscreen-cached dot grid, minimap, and a live telemetry HUD (frame rate, frame time, total/visible/culled counts).
-- **Durable Server Backups**: Append-only `.bin` update journals with snapshot compaction in `./data/backups/` and query-token RBAC (`editor` vs. `viewer`).
+- **2D Spatial Grid**: Viewport frustum culling (`SpatialGrid`) paired with a dot grid, radar minimap, and a live telemetry HUD (frame rate, frame time, total/visible/culled counts).
+- **Durable Server Backups**: Append-only `.bin` update journals with snapshot compaction in `./data/backups/`, plus query-token RBAC (`editor` vs. `viewer`).
 
 ---
 
 ## Quick Start
 
 ### Prerequisites
-- Node.js v18+
-- npm v9+
+- **Node.js** v18+
+- **npm** v9+
 
-### 1. Clone and Install
+### 1. Install
 ```bash
 git clone https://github.com/Krishnacymk/nullstudio.git
 cd nullstudio
@@ -63,10 +63,10 @@ cp .env.example .env
 
 ### 3. Run Locally
 ```bash
-# Development client (Vite, http://localhost:5173):
+# Development client (Vite, http://localhost:5173)
 npm run dev
 
-# Build production bundle and start the WebSocket relay + app server (http://localhost:3000):
+# Build production bundle and start the WebSocket relay + app server (http://localhost:3000)
 npm run build
 npm run start
 ```
@@ -82,7 +82,7 @@ npm test
 # Feature & integration suite (6 cases)
 npm run test:features
 
-# 10,000-object spatial grid & CRDT benchmark
+# 10,000-object grid & CRDT benchmark
 npm run test:scale
 
 # Additional suites
